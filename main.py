@@ -1,50 +1,63 @@
 #!/usr/bin/env python3
-"""Write the one-line 2030 prediction entry for the make.fun bounty."""
+"""Write the one-line 2030 prediction entry to entry.txt.
+
+The competition asks for a single funny prediction about 2030, in at
+most 160 characters. This script keeps that line in one constant,
+checks it against the rules before touching the filesystem, and then
+publishes it atomically so a reader never sees a half-written file.
+"""
 
 import os
-import stat
+import sys
 from pathlib import Path
 
+# The entry itself: one line, 116 characters. A unionized robot vacuum
+# with Sundays off and a picket sign over exactly 3 crumbs.
 ENTRY = (
-    "In 2030, my dog's translator collar will reveal he doesn't "
-    "call me Dad, just 'the tall snack intern.'"
+    "In 2030, my robot vacuum will unionize, demand Sundays off, "
+    "and leave a tiny picket sign by the 3 crumbs it refused."
 )
-MIN_CHARS = 1
+
 MAX_CHARS = 160
 MAX_BYTES = 160
 
 
-def validate(entry: str) -> None:
-    if "\n" in entry or "\r" in entry:
-        raise ValueError("entry must be a single line")
-    # Reject tabs and other control characters: they can break the
-    # one-line gate or render invisibly in the judged entry.
-    for ch in entry:
-        if ch == "\t" or ord(ch) < 0x20 or ord(ch) == 0x7F:
-            raise ValueError(
-                f"entry contains forbidden control character U+{ord(ch):04X}"
-            )
-    if entry != entry.strip():
-        raise ValueError("entry must not have leading or trailing whitespace")
-    chars = len(entry)
-    size = len(entry.encode("utf-8"))
-    if not MIN_CHARS <= chars <= MAX_CHARS:
+def validate(text):
+    """Raise ValueError unless text obeys every entry rule."""
+    if not text:
+        raise ValueError("entry must not be empty")
+    if "\n" in text or "\r" in text:
+        raise ValueError("entry must be a single line, no newlines")
+    if text != text.strip():
+        raise ValueError("entry must not start or end with whitespace")
+    for ch in text:
+        code = ord(ch)
+        if ch == "\t" or code < 32 or code == 127:
+            raise ValueError(f"entry contains a control character: U+{code:04X}")
+    if len(text) > MAX_CHARS:
+        over = len(text) - MAX_CHARS
         raise ValueError(
-            f"entry is {chars} characters; gate is {MIN_CHARS}-{MAX_CHARS}"
+            f"entry is {len(text)} chars, {over} over the {MAX_CHARS}-char limit"
         )
+    size = len(text.encode("utf-8"))
     if size > MAX_BYTES:
-        raise ValueError(f"entry is {size} bytes; gate is {MAX_BYTES}")
+        raise ValueError(f"entry is {size} UTF-8 bytes, limit is {MAX_BYTES}")
 
 
-def main() -> None:
+def main():
     validate(ENTRY)
-    output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    output_dir.mkdir(parents=True, exist_ok=True)
-    target = output_dir / "entry.txt"
-    target.write_text(ENTRY + "\n", encoding="utf-8")
-    os.chmod(target, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / "entry.txt"
+    # Write to a sibling temp file first, then rename over the target:
+    # os.replace is atomic on the same filesystem.
+    tmp = target.with_name(target.name + ".tmp")
+    tmp.write_text(ENTRY, encoding="utf-8")
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, target)
     print(ENTRY)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
