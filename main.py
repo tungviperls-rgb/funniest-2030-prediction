@@ -1,64 +1,50 @@
 #!/usr/bin/env python3
-"""Write the one-line 2030 prediction entry for make.fun.
-
-The entry is a single line of at most 160 characters and at most
-160 UTF-8 bytes. It is written, followed by one newline, to
-``entry.txt`` inside ``$MAKEFUN_OUTPUT_DIR`` (falling back to
-``/output`` when the variable is unset or empty).
-"""
+"""Write the one-line 2030 prediction entry for the make.fun bounty."""
 
 import os
 import stat
-import sys
+from pathlib import Path
 
 ENTRY = (
-    "In 2030, airport scanners will read my thoughts and confiscate "
-    "the 500ml water bottle I only thought about packing."
+    "In 2030, my dog's translator collar will reveal he doesn't "
+    "call me Dad, just 'the tall snack intern.'"
 )
-
-MAX_CHARACTERS = 160
+MIN_CHARS = 1
+MAX_CHARS = 160
 MAX_BYTES = 160
 
 
-def validate(entry):
-    """Raise ValueError unless *entry* obeys the one-line gate."""
-    if not entry:
-        raise ValueError("entry must not be empty")
+def validate(entry: str) -> None:
     if "\n" in entry or "\r" in entry:
-        raise ValueError("entry must be exactly one line")
-    if entry != entry.strip() or "\t" in entry:
-        raise ValueError("entry must not have surrounding space or tabs")
-    if any(ord(character) < 32 for character in entry):
-        raise ValueError("entry must not contain control characters")
-    if len(entry) > MAX_CHARACTERS:
+        raise ValueError("entry must be a single line")
+    # Reject tabs and other control characters: they can break the
+    # one-line gate or render invisibly in the judged entry.
+    for ch in entry:
+        if ch == "\t" or ord(ch) < 0x20 or ord(ch) == 0x7F:
+            raise ValueError(
+                f"entry contains forbidden control character U+{ord(ch):04X}"
+            )
+    if entry != entry.strip():
+        raise ValueError("entry must not have leading or trailing whitespace")
+    chars = len(entry)
+    size = len(entry.encode("utf-8"))
+    if not MIN_CHARS <= chars <= MAX_CHARS:
         raise ValueError(
-            "entry is %d characters, over the %d limit"
-            % (len(entry), MAX_CHARACTERS)
+            f"entry is {chars} characters; gate is {MIN_CHARS}-{MAX_CHARS}"
         )
-    encoded = entry.encode("utf-8")
-    if len(encoded) > MAX_BYTES:
-        raise ValueError(
-            "entry is %d UTF-8 bytes, over the %d limit"
-            % (len(encoded), MAX_BYTES)
-        )
-    return encoded
+    if size > MAX_BYTES:
+        raise ValueError(f"entry is {size} bytes; gate is {MAX_BYTES}")
 
 
-def main():
-    encoded = validate(ENTRY)
-    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(output_dir, exist_ok=True)
-    output_path = os.path.join(output_dir, "entry.txt")
-    with open(output_path, "wb") as handle:
-        handle.write(encoded)
-        handle.write(b"\n")
-    os.chmod(
-        output_path,
-        stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH,
-    )
-    sys.stdout.write(ENTRY + "\n")
-    return 0
+def main() -> None:
+    validate(ENTRY)
+    output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    output_dir.mkdir(parents=True, exist_ok=True)
+    target = output_dir / "entry.txt"
+    target.write_text(ENTRY + "\n", encoding="utf-8")
+    os.chmod(target, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+    print(ENTRY)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
