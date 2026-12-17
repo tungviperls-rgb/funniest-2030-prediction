@@ -1,40 +1,38 @@
-# Funniest 2030 Prediction
 [![make.fun · u-bryanphan-the-funniest-2030-prediction-in-one-line-52acb5b1](https://make.fun/badge/u-bryanphan-the-funniest-2030-prediction-in-one-line-52acb5b1.svg)](https://make.fun/bounty/u-bryanphan-the-funniest-2030-prediction-in-one-line-52acb5b1?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-the-funniest-2030-prediction-in-one-line-52acb5b1)
 [![rank](https://make.fun/badge/u-bryanphan-the-funniest-2030-prediction-in-one-line-52acb5b1/tungviperls-rgb/funniest-2030-prediction/rank.svg)](https://make.fun/bounty/u-bryanphan-the-funniest-2030-prediction-in-one-line-52acb5b1/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-the-funniest-2030-prediction-in-one-line-52acb5b1)
 [![reward](https://make.fun/badge/u-bryanphan-the-funniest-2030-prediction-in-one-line-52acb5b1/tungviperls-rgb/funniest-2030-prediction/reward.svg)](https://make.fun/bounty/u-bryanphan-the-funniest-2030-prediction-in-one-line-52acb5b1?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-the-funniest-2030-prediction-in-one-line-52acb5b1)
 
-A one-line prediction for the year 2030, written for the make.fun
-bounty "The Funniest 2030 Prediction in One Line".
+# The Funniest 2030 Prediction in One Line
 
-Bounty: https://make.fun/bounty/u-bryanphan-the-funniest-2030-prediction-in-one-line-52acb5b1
+## Entry
 
-## The entry
+> In 2030, airport scanners will read my thoughts and confiscate the 500ml water bottle I only thought about packing.
 
-> In 2030, my landlord's drone inspects my balcony, counts 3 basil
-> pots, and raises rent $40 for the 'garden view.'
+The joke takes airport security one absurd step further: the scanner
+no longer finds the forbidden bottle in your bag, it finds it in your
+head. The specific `500ml` size echoes the familiar liquids rule, and
+the closer reverses the offence — nothing was packed at all, it was
+only thought about. The line is 115 characters and 115 UTF-8 bytes,
+inside the 160-character and 160-byte gate, on a single line.
 
-The joke is one scene with one reversal: future inspection tech meets
-old-fashioned landlord greed, and the tenant's own three basil pots
-get sold back to him as a premium amenity. The entry is 113 characters
-and 113 bytes, inside the 160-character / 160-byte gate with margin.
+## Run
 
-## How to run
-
-```bash
+```sh
 python3 main.py
-```
-
-By default the script writes `entry.txt` to `/output`. Set
-`MAKEFUN_OUTPUT_DIR` to choose a different output directory:
-
-```bash
 MAKEFUN_OUTPUT_DIR=/tmp/out python3 main.py
+cat /tmp/out/entry.txt
 ```
 
-The script uses only the Python standard library. It validates that
-the entry is a single line within the length gate, creates the output
-directory if needed, writes `entry.txt` with mode 0644, and prints the
-entry plus its character and byte counts.
+By default the program writes the entry, plus one trailing newline,
+to `/output/entry.txt` and prints the same line to stdout. Set
+`MAKEFUN_OUTPUT_DIR` to choose another output directory.
+
+## How it works
+
+`main.py` uses only the Python standard library. Before writing, it
+validates that the entry is non-empty, exactly one line, free of tabs
+and control characters, and within both limits. It creates the output
+directory when needed and sets `entry.txt` to mode `0644`.
 
 ## License
 

@@ -1,7 +1,10 @@
-"""Funniest 2030 prediction in one line.
+#!/usr/bin/env python3
+"""Write the one-line 2030 prediction entry for make.fun.
 
-Writes the single-line entry to entry.txt inside the output directory
-given by the MAKEFUN_OUTPUT_DIR environment variable (fallback /output).
+The entry is a single line of at most 160 characters and at most
+160 UTF-8 bytes. It is written, followed by one newline, to
+``entry.txt`` inside ``$MAKEFUN_OUTPUT_DIR`` (falling back to
+``/output`` when the variable is unset or empty).
 """
 
 import os
@@ -9,46 +12,53 @@ import stat
 import sys
 
 ENTRY = (
-    "In 2030, my landlord's drone inspects my balcony, counts 3 basil "
-    "pots, and raises rent $40 for the 'garden view.'"
+    "In 2030, airport scanners will read my thoughts and confiscate "
+    "the 500ml water bottle I only thought about packing."
 )
 
-MAX_CHARS = 160
+MAX_CHARACTERS = 160
 MAX_BYTES = 160
 
 
-def validate(entry: str) -> tuple[int, int]:
-    """Return (chars, bytes) after checking the one-line length gate."""
+def validate(entry):
+    """Raise ValueError unless *entry* obeys the one-line gate."""
     if not entry:
         raise ValueError("entry must not be empty")
     if "\n" in entry or "\r" in entry:
         raise ValueError("entry must be exactly one line")
-    if entry != entry.strip():
-        raise ValueError("entry must not have leading or trailing whitespace")
-    if not entry.startswith("In 2030,"):
-        raise ValueError("entry must open as a 2030 prediction")
-    chars = len(entry)
-    size = len(entry.encode("utf-8"))
-    if chars > MAX_CHARS:
-        raise ValueError(f"entry is {chars} chars, limit is {MAX_CHARS}")
-    if size > MAX_BYTES:
-        raise ValueError(f"entry is {size} bytes, limit is {MAX_BYTES}")
-    return chars, size
+    if entry != entry.strip() or "\t" in entry:
+        raise ValueError("entry must not have surrounding space or tabs")
+    if any(ord(character) < 32 for character in entry):
+        raise ValueError("entry must not contain control characters")
+    if len(entry) > MAX_CHARACTERS:
+        raise ValueError(
+            "entry is %d characters, over the %d limit"
+            % (len(entry), MAX_CHARACTERS)
+        )
+    encoded = entry.encode("utf-8")
+    if len(encoded) > MAX_BYTES:
+        raise ValueError(
+            "entry is %d UTF-8 bytes, over the %d limit"
+            % (len(encoded), MAX_BYTES)
+        )
+    return encoded
 
 
-def main() -> int:
-    chars, size = validate(ENTRY)
+def main():
+    encoded = validate(ENTRY)
     output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     os.makedirs(output_dir, exist_ok=True)
     output_path = os.path.join(output_dir, "entry.txt")
-    with open(output_path, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(ENTRY + "\n")
-    os.chmod(output_path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
-    print(ENTRY)
-    print(f"chars={chars} bytes={size}")
-    print(f"wrote {output_path}")
+    with open(output_path, "wb") as handle:
+        handle.write(encoded)
+        handle.write(b"\n")
+    os.chmod(
+        output_path,
+        stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH,
+    )
+    sys.stdout.write(ENTRY + "\n")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
